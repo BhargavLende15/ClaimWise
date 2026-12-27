@@ -11,6 +11,8 @@ import { ClaimTransitionCard } from '@/components/claims/ClaimTransitionCard'
 import { Alert } from '@/components/common/Alert'
 import { ClaimStatusBadge, PolicyStatusBadge, PolicyTypeBadge } from '@/components/common/StatusBadge'
 import { DocumentsWorkspaceSection } from '@/components/documents/DocumentsWorkspaceSection'
+import { FraudRiskPanel } from '@/components/fraud/FraudRiskPanel'
+import { PolicyValidationPanel } from '@/components/validation/PolicyValidationPanel'
 import { Button } from '@/components/ui/button'
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
 import { Label } from '@/components/ui/label'
@@ -95,6 +97,7 @@ export function ClaimDetailsPage() {
   const canDeleteDocs =
     user.role === 'ADMIN' ||
     (isOwner && (data.status === 'DRAFT' || data.status === 'ADDITIONAL_INFORMATION_REQUIRED'))
+  const isStaff = user.role === 'CLAIM_OFFICER' || user.role === 'INVESTIGATOR' || user.role === 'ADMIN'
 
   return (
     <div className="mx-auto flex max-w-7xl flex-col gap-6">
@@ -297,6 +300,8 @@ export function ClaimDetailsPage() {
             canDelete={canDeleteDocs}
           />
 
+          <PolicyValidationPanel claimId={data.id} canRun={isStaff} />
+
           <Card>
             <CardHeader>
               <CardTitle className="text-base">Status timeline</CardTitle>
@@ -314,27 +319,27 @@ export function ClaimDetailsPage() {
           </Card>
         </div>
 
-        {/* Right panel: Officer controls / Upcoming modules placeholder */}
+        {/* Right panel: Fraud risk signals and officer controls */}
         <div className="space-y-4 xl:col-span-3">
+          {isStaff ? <FraudRiskPanel claimId={data.id} /> : null}
+
           {canManage ? (
             <>
               <ClaimTransitionCard claim={data} />
               <ClaimAssignmentCard claim={data} currentUserId={user.id} currentUserRole={user.role} />
             </>
-          ) : (
+          ) : !isStaff ? (
             <Card>
               <CardHeader>
                 <CardTitle className="text-base">Review progress</CardTitle>
               </CardHeader>
               <CardContent className="space-y-2 text-sm text-slate-600">
                 <p>
-                  {user.role === 'INVESTIGATOR'
-                    ? 'You have read-only access to review claim details and status history in this phase.'
-                    : 'Your claim is tracked here through every review step. You will be asked to respond if additional information is needed.'}
+                  Your claim is tracked here through every review step. You will be asked to respond if additional information is needed.
                 </p>
               </CardContent>
             </Card>
-          )}
+          ) : null}
         </div>
       </div>
     </div>

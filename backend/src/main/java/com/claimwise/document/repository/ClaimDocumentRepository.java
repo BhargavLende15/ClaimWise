@@ -14,5 +14,7 @@ public interface ClaimDocumentRepository extends JpaRepository<ClaimDocument, UU
 
     List<ClaimDocument> findBySha256HashAndClaim_IdNot(String sha256Hash, UUID claimId);
 
+    List<ClaimDocument> findByClaim_IdNotAndExtractedTextIsNotNull(UUID claimId);
+
     long countByClaim_Id(UUID claimId);
 }

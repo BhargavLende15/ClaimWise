@@ -33,18 +33,21 @@ export function navigationFor(role: RoleName): NavItem[] {
       return [
         dashboard,
         { to: '/app/claims', label: 'Claims Queue' },
+        { to: '/app/fraud', label: 'Fraud Risk' },
         { to: '/app/policies', label: 'Policies' },
       ]
     case 'INVESTIGATOR':
       return [
         dashboard,
         { to: '/app/claims', label: 'Cases' },
+        { to: '/app/fraud', label: 'Fraud Risk' },
         { to: '/app/policies', label: 'Policies' },
       ]
     case 'ADMIN':
       return [
         dashboard,
         { to: '/app/claims', label: 'Claims' },
+        { to: '/app/fraud', label: 'Fraud Risk' },
         { to: '/app/policies', label: 'Policies' },
         { to: '/app/users', label: 'Users' },
       ]

@@ -56,3 +56,11 @@ export function RequireRole({ role, children }: { role: RoleName; children: Reac
   }
   return children
 }
+
+export function RequireAnyRole({ roles, children }: { roles: RoleName[]; children: ReactNode }) {
+  const { user } = useAuth()
+  if (!user || !roles.includes(user.role)) {
+    return <ForbiddenPage />
+  }
+  return children
+}

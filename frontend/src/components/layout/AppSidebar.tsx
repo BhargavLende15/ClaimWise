@@ -5,6 +5,7 @@ import {
   FolderSearch,
   LayoutDashboard,
   Shield,
+  ShieldAlert,
   ShieldCheck,
   Users,
 } from 'lucide-react'
@@ -20,6 +21,7 @@ const icons = {
   'Claims Queue': FileText,
   Claims: FileText,
   Cases: FolderSearch,
+  'Fraud Risk': ShieldAlert,
   Users: Users,
 }
 
