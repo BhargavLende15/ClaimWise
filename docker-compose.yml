@@ -18,5 +18,52 @@ services:
       timeout: 5s
       retries: 20
 
+  ollama:
+    image: ollama/ollama:latest
+    container_name: claimwise-ollama
+    profiles: ["ai", "full"]
+    ports:
+      - "11434:11434"
+    volumes:
+      - claimwise_ollama:/root/.ollama
+
+  backend:
+    build:
+      context: ./backend
+      dockerfile: Dockerfile
+    container_name: claimwise-backend
+    profiles: ["full"]
+    depends_on:
+      postgres:
+        condition: service_healthy
+    environment:
+      SPRING_DATASOURCE_URL: jdbc:postgresql://postgres:5432/claimwise
+      SPRING_DATASOURCE_USERNAME: claimwise
+      SPRING_DATASOURCE_PASSWORD: claimwise
+      CORS_ALLOWED_ORIGINS: http://localhost:5173,http://localhost:8080
+      DOCUMENT_STORAGE_PATH: /app/data/uploads
+      TESSERACT_ENABLED: "true"
+      AI_ENABLED: "true"
+      OLLAMA_BASE_URL: http://ollama:11434
+      OLLAMA_CHAT_MODEL: ${OLLAMA_CHAT_MODEL:-qwen2.5:3b}
+      OLLAMA_EMBEDDING_MODEL: ${OLLAMA_EMBEDDING_MODEL:-nomic-embed-text}
+    ports:
+      - "8081:8081"
+    volumes:
+      - claimwise_uploads:/app/data/uploads
+
+  frontend:
+    build:
+      context: ./frontend
+      dockerfile: Dockerfile
+    container_name: claimwise-frontend
+    profiles: ["full"]
+    depends_on:
+      - backend
+    ports:
+      - "8080:80"
+
 volumes:
   claimwise_pg:
+  claimwise_ollama:
+  claimwise_uploads:

@@ -1,3 +1,6 @@
+server:
+  port: ${PORT:8081}
+
 spring:
   datasource:
     url: ${DATABASE_URL}
@@ -8,5 +11,16 @@ claimwise:
   security:
     jwt:
       secret: ${JWT_SECRET}
-      cookie-secure: true
+      cookie-secure: ${COOKIE_SECURE:true}
     allowed-origins: ${CORS_ALLOWED_ORIGINS}
+  documents:
+    storage-path: ${DOCUMENT_STORAGE_PATH:/app/data/uploads}
+  ai:
+    enabled: ${AI_ENABLED:false}
+    ollama-base-url: ${OLLAMA_BASE_URL:http://localhost:11434}
+
+springdoc:
+  api-docs:
+    enabled: ${SWAGGER_ENABLED:false}
+  swagger-ui:
+    enabled: ${SWAGGER_ENABLED:false}
