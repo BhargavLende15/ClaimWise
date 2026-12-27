@@ -335,6 +335,38 @@ public class ClaimService {
         };
     }
 
+    @Transactional(readOnly = true)
+    public Claim requireReadableClaim(UUID claimId, UserPrincipal principal) {
+        Claim claim = findOrThrow(claimId);
+        enforceReadAccess(claim, principal);
+        return claim;
+    }
+
+    @Transactional(readOnly = true)
+    public Claim requireUploadableClaim(UUID claimId, UserPrincipal principal) {
+        Claim claim = findOrThrow(claimId);
+        String role = principal.getRole();
+        if ("CUSTOMER".equals(role)) {
+            if (!claim.getCustomer().getId().equals(principal.getId())) {
+                throw new ApiException(HttpStatus.FORBIDDEN, "You do not have access to this claim.");
+            }
+            if (claim.getStatus() == ClaimStatus.REJECTED || claim.getStatus() == ClaimStatus.SETTLED) {
+                throw new ApiException(HttpStatus.CONFLICT, "Documents cannot be uploaded to a closed claim.");
+            }
+            return claim;
+        }
+        if ("CLAIM_OFFICER".equals(role)) {
+            if (claim.getStatus() == ClaimStatus.DRAFT) {
+                throw new ApiException(HttpStatus.FORBIDDEN, "Draft claims are not visible until submitted.");
+            }
+            return claim;
+        }
+        if ("ADMIN".equals(role)) {
+            return claim;
+        }
+        throw new ApiException(HttpStatus.FORBIDDEN, "You do not have permission to upload documents to this claim.");
+    }
+
     private void enforceReadAccess(Claim claim, UserPrincipal principal) {
         String role = principal.getRole();
         if ("CUSTOMER".equals(role) && !claim.getCustomer().getId().equals(principal.getId())) {

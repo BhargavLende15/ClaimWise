@@ -17,3 +17,10 @@ claimwise:
       expiration: 30m
       cookie-secure: false
     allowed-origins: http://localhost:5173
+  documents:
+    storage-path: target/test-uploads
+    max-file-size-bytes: 10485760
+    tesseract-enabled: true
+    tesseract-command: tesseract
+    tesseract-timeout-seconds: 10
+    tesseract-language: eng

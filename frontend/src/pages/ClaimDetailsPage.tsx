@@ -10,6 +10,7 @@ import { ClaimStatusTimeline } from '@/components/claims/ClaimStatusTimeline'
 import { ClaimTransitionCard } from '@/components/claims/ClaimTransitionCard'
 import { Alert } from '@/components/common/Alert'
 import { ClaimStatusBadge, PolicyStatusBadge, PolicyTypeBadge } from '@/components/common/StatusBadge'
+import { DocumentsWorkspaceSection } from '@/components/documents/DocumentsWorkspaceSection'
 import { Button } from '@/components/ui/button'
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
 import { Label } from '@/components/ui/label'
@@ -87,6 +88,13 @@ export function ClaimDetailsPage() {
   const data = claim.data
   const isOwner = user.role === 'CUSTOMER' && user.id === data.customer.id
   const canManage = user.role === 'CLAIM_OFFICER' || user.role === 'ADMIN'
+  const canUploadDocs =
+    user.role === 'ADMIN' ||
+    (user.role === 'CLAIM_OFFICER' && data.status !== 'DRAFT') ||
+    (isOwner && data.status !== 'REJECTED' && data.status !== 'SETTLED')
+  const canDeleteDocs =
+    user.role === 'ADMIN' ||
+    (isOwner && (data.status === 'DRAFT' || data.status === 'ADDITIONAL_INFORMATION_REQUIRED'))
 
   return (
     <div className="mx-auto flex max-w-7xl flex-col gap-6">
@@ -282,6 +290,12 @@ export function ClaimDetailsPage() {
               ) : null}
             </CardContent>
           </Card>
+
+          <DocumentsWorkspaceSection
+            claimId={data.id}
+            canUpload={canUploadDocs}
+            canDelete={canDeleteDocs}
+          />
 
           <Card>
             <CardHeader>

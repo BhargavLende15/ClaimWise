@@ -15,3 +15,6 @@ frontend/coverage/
 *.log
 hs_err_pid*.log
 replay_pid*.log
+
+backend/data/uploads/
+data/uploads/
