@@ -1,72 +1,78 @@
 # ClaimWise
 
-**ClaimWise** is a full-stack intelligent insurance claim processing and investigation platform built incrementally with **Java 21 / Spring Boot 3.5**, **React 19 / TypeScript / Vite**, **PostgreSQL + pgvector**, **Apache PDFBox / Tika / Tesseract OCR**, and **local Ollama AI (RAG)**.
+ClaimWise is a full-stack insurance claim processing and investigation platform built with Java 21, Spring Boot, React, TypeScript, PostgreSQL with pgvector, Apache PDFBox, Tesseract OCR, and optional local Ollama AI.
 
-## Key Capabilities
+## Features
 
-- **Authentication & RBAC (Phase 1)**: HttpOnly `SameSite=Lax` JWT session cookie + double-submit CSRF protection (`XSRF-TOKEN` / `X-XSRF-TOKEN`), BCrypt password hashing, and enforced backend/frontend role access for `CUSTOMER`, `CLAIM_OFFICER`, `INVESTIGATOR`, and `ADMIN`.
-- **Policy Management & Claim Lifecycle (Phase 2)**: Policies with coverages, exclusions, deductibles, max claim limits, and validity windows; claims state machine (`DRAFT → SUBMITTED → DOCUMENT_PROCESSING → UNDER_REVIEW → {ADDITIONAL_INFORMATION_REQUIRED, INVESTIGATION_REQUIRED, APPROVED, REJECTED} → SETTLED`); status history timeline; assignments; filtering and pagination.
-- **Document Management & OCR (Phase 3)**: Drag-and-drop uploads (PDF, JPEG, PNG up to 10 MB), Apache Tika magic-byte MIME verification, SHA-256 hashing, path-traversal-guarded storage, Apache PDFBox text extraction, scanned-PDF/image Tesseract OCR with graceful fallback, inline preview, extracted text viewer, and retry/reprocess.
-- **Policy Validation & Fraud Risk Detection (Phase 4)**: Deterministic 8-rule Java validation engine (ownership, status, dates, coverage alignment, exclusion screening, deductible, limits, supporting docs) calculating estimated eligible payout; explainable `0–100` fraud risk engine (`LOW` / `MEDIUM` / `HIGH`) detecting duplicate file hashes, duplicate invoice numbers, repeated claims, unusual amounts, date inconsistencies, and document-claim mismatches; dedicated Fraud Risk Dashboard.
-- **Local AI Investigation & RAG (Phase 5)**: Provider-abstracted Ollama integration (`qwen2.5:3b` + `nomic-embed-text` — no paid API keys required), PostgreSQL `pgvector` HNSW cosine similarity retrieval, strict JSON output validation, mandatory advisory disclaimer, and graceful degradation when Ollama is unavailable.
-- **Approval Workflow, Audit Logs & Notifications (Phase 6)**: Explicit transactional decision actions (`request-info`, `escalate-investigation`, `approve`, `reject`, `settle`) with mandatory remarks, internal vs customer-visible notes, immutable `@Immutable` audit trail, recipient-scoped notification center with live unread badge, and team workload view.
-- **Analytics & Dashboards (Phase 7)**: Live PostgreSQL-backed Recharts analytics (status distribution, monthly claim trends, exposure by policy type, fraud risk donut, officer workload, average processing time, and potential payout estimates).
-- **Docker, Deployment & Docs (Phase 8)**: Multi-stage Dockerfiles (Tesseract included in backend image), Compose profiles (`postgres`, `ai`, `full`), Render blueprint (`render.yaml`), and comprehensive documentation under `docs/`.
+- Role-based authentication for Customer, Claim Officer, Investigator, and Admin
+- Policy management and claim lifecycle tracking with status history
+- PDF, JPEG, and PNG document upload with text extraction and OCR
+- Rule-based policy validation and fraud risk indicators
+- Optional local AI investigation reports using Ollama and pgvector
+- Approval workflow with mandatory remarks, notes, audit logs, and notifications
+- Dashboards and analytics charts backed by live database data
+- Docker Compose and Render deployment configuration
 
-## Quick Start (Local Development)
+## Local Setup
 
-### 1. Start PostgreSQL (with pgvector on port `5433`)
+1. Start PostgreSQL:
+
 ```powershell
 docker compose up -d
 ```
 
-### 2. Run the backend (port `8081`)
+2. Start the backend (port 8081):
+
 ```powershell
 cd backend
 mvn spring-boot:run
 ```
-Optional local Ollama setup:
-```powershell
-ollama pull qwen2.5:3b
-ollama pull nomic-embed-text
-```
 
-### 3. Run the frontend (port `5173`)
+3. Start the frontend (port 5173):
+
 ```powershell
 cd frontend
 npm install
 npm run dev
 ```
 
-Open `http://localhost:5173`. Swagger UI: `http://localhost:8081/swagger-ui.html`. Health: `http://localhost:8081/actuator/health`.
+Open http://localhost:5173 in your browser.
+API docs are available at http://localhost:8081/swagger-ui.html.
 
-### Run Full Stack with Docker Compose
+## Optional Ollama Setup
+
 ```powershell
-docker compose --profile full up --build
+ollama pull qwen2.5:3b
+ollama pull nomic-embed-text
 ```
-Frontend: `http://localhost:8080` · Backend: `http://localhost:8081` · PostgreSQL: `localhost:5433` · Ollama: `localhost:11434`.
 
-## Demo Accounts (Non-Prod Only)
+If Ollama is not running, the rest of the application continues to work normally.
 
-Password for all demo accounts: **`ClaimWise#2026`**
-
-| Role | Email |
-| --- | --- |
-| Customer | `customer@claimwise.test` |
-| Claim Officer | `officer@claimwise.test` |
-| Investigator | `investigator@claimwise.test` |
-| Administrator | `admin@claimwise.test` |
-
-Self-registration always assigns `CUSTOMER`.
-
-## Running Tests
+## Docker Full Stack
 
 ```powershell
-# Backend (unit, integration, and Testcontainers pgvector suite)
+docker compose --profile full up --build -d
+```
+
+Frontend runs at http://localhost:8080 and backend runs at http://localhost:8081.
+
+## Demo Accounts
+
+Local development password for all demo accounts: `ClaimWise#2026`
+
+- Customer: `customer@claimwise.test`
+- Claim Officer: `officer@claimwise.test`
+- Investigator: `investigator@claimwise.test`
+- Admin: `admin@claimwise.test`
+
+## Tests
+
+```powershell
 cd backend
 mvn test
+```
 
-# Frontend (Vitest + TypeScript build)
+```powershell
 cd frontend
 npm test
 npm run build
@@ -77,13 +83,6 @@ npm run build
 - [Architecture](docs/architecture.md)
 - [Database Design](docs/database-design.md)
 - [API Documentation](docs/api-documentation.md)
-- [AI & RAG Workflow](docs/ai-workflow.md)
-- [Deployment Guide](docs/deployment.md)
+- [AI Workflow](docs/ai-workflow.md)
+- [Deployment](docs/deployment.md)
 - [Implementation Roadmap](docs/implementation-roadmap.md)
-
-## Security & Governance Notes
-
-- Never commit `.env` files, JWT secrets, or production credentials.
-- AI outputs are strictly advisory and never approve or reject claims automatically.
-- Fraud risk scores are investigation signals only, never proof of fraud.
-- Every approval, rejection, escalation, and info request records an actor, role, timestamp, and mandatory reason in `audit_events`.
