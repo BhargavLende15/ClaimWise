@@ -1,7 +1,12 @@
 import { Navigate, Route, Routes } from 'react-router-dom'
 import { AppLayout } from '@/layouts/AppLayout'
+import { ClaimDetailsPage } from '@/pages/ClaimDetailsPage'
+import { ClaimsPage } from '@/pages/ClaimsPage'
 import { DashboardPage } from '@/pages/DashboardPage'
 import { LoginPage } from '@/pages/LoginPage'
+import { NewClaimPage } from '@/pages/NewClaimPage'
+import { PoliciesPage } from '@/pages/PoliciesPage'
+import { PolicyDetailsPage } from '@/pages/PolicyDetailsPage'
 import { RegisterPage } from '@/pages/RegisterPage'
 import { UsersPage } from '@/pages/UsersPage'
 import { GuestOnly, RequireAuth, RequireRole } from '@/routes/guards'
@@ -13,6 +18,11 @@ export function AppRoutes() {
       <Route path="/register" element={<GuestOnly><RegisterPage /></GuestOnly>} />
       <Route path="/app" element={<RequireAuth><AppLayout /></RequireAuth>}>
         <Route index element={<DashboardPage />} />
+        <Route path="policies" element={<PoliciesPage />} />
+        <Route path="policies/:id" element={<PolicyDetailsPage />} />
+        <Route path="claims" element={<ClaimsPage />} />
+        <Route path="claims/new" element={<RequireRole role="CUSTOMER"><NewClaimPage /></RequireRole>} />
+        <Route path="claims/:id" element={<ClaimDetailsPage />} />
         <Route path="users" element={<RequireRole role="ADMIN"><UsersPage /></RequireRole>} />
       </Route>
       <Route path="/" element={<Navigate to="/app" replace />} />

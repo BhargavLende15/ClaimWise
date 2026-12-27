@@ -1,11 +1,25 @@
 import { NavLink } from 'react-router-dom'
-import { LayoutDashboard, ShieldCheck, Users } from 'lucide-react'
+import {
+  FilePlus2,
+  FileText,
+  FolderSearch,
+  LayoutDashboard,
+  Shield,
+  ShieldCheck,
+  Users,
+} from 'lucide-react'
 import { cn } from '@/lib/utils'
 import { navigationFor } from '@/utils/roles'
 import type { RoleName } from '@/types/auth'
 
 const icons = {
   Dashboard: LayoutDashboard,
+  Policies: Shield,
+  'My Claims': FileText,
+  'Submit Claim': FilePlus2,
+  'Claims Queue': FileText,
+  Claims: FileText,
+  Cases: FolderSearch,
   Users: Users,
 }
 

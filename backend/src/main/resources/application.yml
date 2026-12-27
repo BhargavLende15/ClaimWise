@@ -42,7 +42,7 @@ info:
   app:
     name: ClaimWise
     description: Intelligent insurance claim processing and investigation
-    phase: identity-and-access
+    phase: policies-and-claims
 
 claimwise:
   security:
