@@ -28,13 +28,17 @@ export function navigationFor(role: RoleName): NavItem[] {
         { to: '/app/policies', label: 'Policies' },
         { to: '/app/claims', label: 'My Claims', end: true },
         { to: '/app/claims/new', label: 'Submit Claim' },
+        { to: '/app/notifications', label: 'Notifications' },
       ]
     case 'CLAIM_OFFICER':
       return [
         dashboard,
         { to: '/app/claims', label: 'Claims Queue' },
         { to: '/app/fraud', label: 'Fraud Risk' },
+        { to: '/app/workload', label: 'Workload' },
+        { to: '/app/audit-logs', label: 'Audit Logs' },
         { to: '/app/policies', label: 'Policies' },
+        { to: '/app/notifications', label: 'Notifications' },
       ]
     case 'INVESTIGATOR':
       return [
@@ -42,14 +46,18 @@ export function navigationFor(role: RoleName): NavItem[] {
         { to: '/app/claims', label: 'Cases' },
         { to: '/app/fraud', label: 'Fraud Risk' },
         { to: '/app/policies', label: 'Policies' },
+        { to: '/app/notifications', label: 'Notifications' },
       ]
     case 'ADMIN':
       return [
         dashboard,
         { to: '/app/claims', label: 'Claims' },
         { to: '/app/fraud', label: 'Fraud Risk' },
+        { to: '/app/workload', label: 'Workload' },
+        { to: '/app/audit-logs', label: 'Audit Logs' },
         { to: '/app/policies', label: 'Policies' },
         { to: '/app/users', label: 'Users' },
+        { to: '/app/notifications', label: 'Notifications' },
       ]
   }
 }

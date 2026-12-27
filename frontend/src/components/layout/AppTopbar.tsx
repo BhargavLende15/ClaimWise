@@ -1,5 +1,6 @@
 import { LogOut } from 'lucide-react'
 import { useNavigate } from 'react-router-dom'
+import { NotificationBell } from '@/components/layout/NotificationBell'
 import { Button } from '@/components/ui/button'
 import { useAuth } from '@/features/auth/AuthProvider'
 import { roleLabel } from '@/utils/roles'
@@ -20,6 +21,7 @@ export function AppTopbar() {
         </p>
       </div>
       <div className="flex items-center gap-3">
+        <NotificationBell />
         <span className="rounded-full bg-blue-50 px-3 py-1 text-xs font-medium text-blue-800">
           {roleLabel(user.role)}
         </span>

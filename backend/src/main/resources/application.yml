@@ -46,7 +46,7 @@ info:
   app:
     name: ClaimWise
     description: Intelligent insurance claim processing and investigation
-    phase: ai-investigation-and-rag
+    phase: approval-workflow-audit-notifications
 
 claimwise:
   security:

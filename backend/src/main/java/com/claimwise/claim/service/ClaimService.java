@@ -1,5 +1,6 @@
 package com.claimwise.claim.service;
 
+import com.claimwise.audit.service.AuditService;
 import com.claimwise.claim.domain.Claim;
 import com.claimwise.claim.domain.ClaimStatus;
 import com.claimwise.claim.domain.ClaimStatusHistory;
@@ -18,6 +19,8 @@ import com.claimwise.claim.web.UpdateClaimRequest;
 import com.claimwise.identity.domain.RoleName;
 import com.claimwise.identity.domain.User;
 import com.claimwise.identity.repository.UserRepository;
+import com.claimwise.notification.domain.NotificationType;
+import com.claimwise.notification.service.NotificationService;
 import com.claimwise.policy.domain.Policy;
 import com.claimwise.policy.domain.PolicyStatus;
 import com.claimwise.policy.domain.PolicyType;
@@ -34,6 +37,7 @@ import java.util.ArrayList;
 import java.util.EnumSet;
 import java.util.List;
 import java.util.Locale;
+import java.util.Map;
 import java.util.Set;
 import java.util.UUID;
 import org.springframework.data.domain.Page;
@@ -72,19 +76,25 @@ public class ClaimService {
     private final PolicyService policyService;
     private final PolicyRepository policyRepository;
     private final UserRepository userRepository;
+    private final AuditService auditService;
+    private final NotificationService notificationService;
 
     public ClaimService(
             ClaimRepository claimRepository,
             ClaimStatusHistoryRepository historyRepository,
             PolicyService policyService,
             PolicyRepository policyRepository,
-            UserRepository userRepository
+            UserRepository userRepository,
+            AuditService auditService,
+            NotificationService notificationService
     ) {
         this.claimRepository = claimRepository;
         this.historyRepository = historyRepository;
         this.policyService = policyService;
         this.policyRepository = policyRepository;
         this.userRepository = userRepository;
+        this.auditService = auditService;
+        this.notificationService = notificationService;
     }
 
     @Transactional
@@ -112,6 +122,12 @@ public class ClaimService {
                 ? "Claim submitted by policyholder."
                 : "Claim saved as draft.";
         recordHistory(saved, null, initialStatus, customer, note);
+        auditService.record(
+                "CLAIM", saved.getId(), saved.getId(),
+                request.submitImmediately() ? "CLAIM_SUBMITTED" : "CLAIM_CREATED",
+                customer, note,
+                Map.of("status", initialStatus.name(), "claimNumber", saved.getClaimNumber())
+        );
         return ClaimDetailResponse.from(saved);
     }
 
@@ -154,6 +170,21 @@ public class ClaimService {
                         ? "Claim submitted by policyholder."
                         : "Additional information provided and claim resubmitted.";
         recordHistory(saved, from, ClaimStatus.SUBMITTED, actor, historyNote);
+        auditService.record(
+                "CLAIM", saved.getId(), saved.getId(),
+                from == ClaimStatus.DRAFT ? "CLAIM_SUBMITTED" : "CLAIM_RESUBMITTED",
+                actor, historyNote,
+                Map.of("fromStatus", from.name(), "toStatus", ClaimStatus.SUBMITTED.name())
+        );
+        if (saved.getAssignedOfficer() != null) {
+            notificationService.notifyUser(
+                    saved.getAssignedOfficer(),
+                    saved.getId(),
+                    NotificationType.STATUS_CHANGED,
+                    "Claim resubmitted: " + saved.getClaimNumber(),
+                    historyNote
+            );
+        }
         return ClaimDetailResponse.from(saved);
     }
 
@@ -176,6 +207,22 @@ public class ClaimService {
         claim.transitionTo(target);
         Claim saved = claimRepository.save(claim);
         recordHistory(saved, from, target, actor, StringUtils.hasText(note) ? note : null);
+        auditService.record(
+                "CLAIM", saved.getId(), saved.getId(), "STATUS_TRANSITION", actor, note,
+                Map.of("fromStatus", from.name(), "toStatus", target.name())
+        );
+        NotificationType notifType = target == ClaimStatus.ADDITIONAL_INFORMATION_REQUIRED
+                ? NotificationType.INFO_REQUESTED
+                : (target == ClaimStatus.APPROVED || target == ClaimStatus.REJECTED || target == ClaimStatus.SETTLED)
+                        ? NotificationType.DECISION_RECORDED
+                        : NotificationType.STATUS_CHANGED;
+        notificationService.notifyUser(
+                saved.getCustomer(),
+                saved.getId(),
+                notifType,
+                "Claim status updated: " + saved.getClaimNumber(),
+                StringUtils.hasText(note) ? target + " — " + note : "Your claim moved to " + target + "."
+        );
         return ClaimDetailResponse.from(saved);
     }
 
@@ -196,6 +243,19 @@ public class ClaimService {
         String defaultNote = "Assigned to claim officer " + officer.getFirstName() + " " + officer.getLastName() + ".";
         String note = StringUtils.hasText(request.note()) ? defaultNote + " " + request.note().trim() : defaultNote;
         recordHistory(saved, saved.getStatus(), saved.getStatus(), actor, note);
+        auditService.record(
+                "CLAIM", saved.getId(), saved.getId(), "OFFICER_ASSIGNED", actor, note,
+                Map.of("officerId", officer.getId().toString(), "officerEmail", officer.getEmail())
+        );
+        if (!officer.getId().equals(actor.getId())) {
+            notificationService.notifyUser(
+                    officer,
+                    saved.getId(),
+                    NotificationType.ASSIGNED,
+                    "Claim assigned: " + saved.getClaimNumber(),
+                    note
+            );
+        }
         return ClaimDetailResponse.from(saved);
     }
 
@@ -216,6 +276,17 @@ public class ClaimService {
         String defaultNote = "Assigned to investigator " + investigator.getFirstName() + " " + investigator.getLastName() + ".";
         String note = StringUtils.hasText(request.note()) ? defaultNote + " " + request.note().trim() : defaultNote;
         recordHistory(saved, saved.getStatus(), saved.getStatus(), actor, note);
+        auditService.record(
+                "CLAIM", saved.getId(), saved.getId(), "INVESTIGATOR_ASSIGNED", actor, note,
+                Map.of("investigatorId", investigator.getId().toString(), "investigatorEmail", investigator.getEmail())
+        );
+        notificationService.notifyUser(
+                investigator,
+                saved.getId(),
+                NotificationType.ASSIGNED,
+                "Investigation assigned: " + saved.getClaimNumber(),
+                note
+        );
         return ClaimDetailResponse.from(saved);
     }
 

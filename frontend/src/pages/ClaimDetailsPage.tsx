@@ -4,8 +4,11 @@ import { useState } from 'react'
 import { Link, useLocation, useParams } from 'react-router-dom'
 import { fetchClaim, fetchClaimHistory, submitClaim, updateClaimDraft } from '@/api/claims'
 import { readApiError } from '@/api/errors'
+import { ApprovalWorkspaceBar } from '@/components/claims/ApprovalWorkspaceBar'
 import { ClaimAssignmentCard } from '@/components/claims/ClaimAssignmentCard'
+import { ClaimAuditCard } from '@/components/claims/ClaimAuditCard'
 import { ClaimForm } from '@/components/claims/ClaimForm'
+import { ClaimNotesCard } from '@/components/claims/ClaimNotesCard'
 import { ClaimStatusTimeline } from '@/components/claims/ClaimStatusTimeline'
 import { ClaimTransitionCard } from '@/components/claims/ClaimTransitionCard'
 import { Alert } from '@/components/common/Alert'
@@ -346,6 +349,15 @@ export function ClaimDetailsPage() {
               </CardContent>
             </Card>
           ) : null}
+        </div>
+      </div>
+
+      {/* Bottom section: Approval controls, officer notes, and immutable audit log */}
+      <div className="space-y-4">
+        {canManage ? <ApprovalWorkspaceBar claim={data} /> : null}
+        <div className={isStaff ? 'grid gap-4 lg:grid-cols-2' : ''}>
+          <ClaimNotesCard claimId={data.id} canAdd={isStaff} />
+          {isStaff ? <ClaimAuditCard claimId={data.id} /> : null}
         </div>
       </div>
     </div>
