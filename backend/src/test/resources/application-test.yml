@@ -24,3 +24,12 @@ claimwise:
     tesseract-command: tesseract
     tesseract-timeout-seconds: 10
     tesseract-language: eng
+  ai:
+    enabled: true
+    provider: ollama
+    ollama-base-url: http://localhost:11434
+    chat-model: qwen2.5:3b
+    embedding-model: nomic-embed-text
+    embedding-dimensions: 768
+    timeout-seconds: 5
+    rag-top-k: 3

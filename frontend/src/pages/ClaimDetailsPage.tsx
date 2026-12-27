@@ -10,6 +10,7 @@ import { ClaimStatusTimeline } from '@/components/claims/ClaimStatusTimeline'
 import { ClaimTransitionCard } from '@/components/claims/ClaimTransitionCard'
 import { Alert } from '@/components/common/Alert'
 import { ClaimStatusBadge, PolicyStatusBadge, PolicyTypeBadge } from '@/components/common/StatusBadge'
+import { AiInvestigationPanel } from '@/components/ai/AiInvestigationPanel'
 import { DocumentsWorkspaceSection } from '@/components/documents/DocumentsWorkspaceSection'
 import { FraudRiskPanel } from '@/components/fraud/FraudRiskPanel'
 import { PolicyValidationPanel } from '@/components/validation/PolicyValidationPanel'
@@ -319,9 +320,14 @@ export function ClaimDetailsPage() {
           </Card>
         </div>
 
-        {/* Right panel: Fraud risk signals and officer controls */}
+        {/* Right panel: AI investigation, fraud risk signals, and officer controls */}
         <div className="space-y-4 xl:col-span-3">
-          {isStaff ? <FraudRiskPanel claimId={data.id} /> : null}
+          {isStaff ? (
+            <>
+              <AiInvestigationPanel claimId={data.id} />
+              <FraudRiskPanel claimId={data.id} />
+            </>
+          ) : null}
 
           {canManage ? (
             <>
