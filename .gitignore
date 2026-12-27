@@ -1,0 +1,17 @@
+.idea/
+.vscode/
+*.iml
+.DS_Store
+Thumbs.db
+
+backend/target/
+frontend/node_modules/
+frontend/dist/
+frontend/coverage/
+
+.env
+.env.*
+!.env.example
+*.log
+hs_err_pid*.log
+replay_pid*.log

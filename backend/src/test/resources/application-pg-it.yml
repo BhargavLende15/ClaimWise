@@ -1,0 +1,14 @@
+spring:
+  jpa:
+    hibernate:
+      ddl-auto: validate
+  flyway:
+    enabled: true
+
+claimwise:
+  security:
+    jwt:
+      secret: integration-test-claimwise-jwt-secret-not-for-deployment
+      expiration: 30m
+      cookie-secure: false
+    allowed-origins: http://localhost:5173

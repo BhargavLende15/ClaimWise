@@ -1,0 +1,22 @@
+name: claimwise
+
+services:
+  postgres:
+    image: pgvector/pgvector:pg16
+    container_name: claimwise-postgres
+    environment:
+      POSTGRES_DB: claimwise
+      POSTGRES_USER: claimwise
+      POSTGRES_PASSWORD: claimwise
+    ports:
+      - "5433:5432"
+    volumes:
+      - claimwise_pg:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U claimwise -d claimwise"]
+      interval: 5s
+      timeout: 5s
+      retries: 20
+
+volumes:
+  claimwise_pg:

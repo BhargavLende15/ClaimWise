@@ -1,0 +1,13 @@
+# Local defaults only. Do not use this profile, database password, or JWT secret outside your machine.
+spring:
+  datasource:
+    url: jdbc:postgresql://localhost:5433/claimwise
+    username: claimwise
+    password: claimwise
+
+claimwise:
+  security:
+    jwt:
+      secret: dev-only-claimwise-jwt-secret-change-before-any-shared-environment
+      cookie-secure: false
+    allowed-origins: http://localhost:5173
