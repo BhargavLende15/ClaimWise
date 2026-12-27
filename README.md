@@ -24,7 +24,7 @@ npm install
 npm run dev
 ```
 
-Open http://localhost:5173. API docs are at http://localhost:8080/swagger-ui.html. Health is at http://localhost:8080/actuator/health.
+Open http://localhost:5173. API docs are at http://localhost:8081/swagger-ui.html. Health is at http://localhost:8081/actuator/health.
 
 ## Demo accounts
 
@@ -41,7 +41,7 @@ Self-registration always creates a customer. The client cannot choose another ro
 
 ## Authentication
 
-The API stores the signed session in an HttpOnly, SameSite=Lax cookie named `claimwise_access`. The React app never reads the token. The Vite dev server proxies `/api` and `/actuator` to port 8080, so the browser treats the UI and API as one origin and will send the cookie.
+The API stores the signed session in an HttpOnly, SameSite=Lax cookie named `claimwise_access`. The React app never reads the token. The Vite dev server proxies `/api` and `/actuator` to port 8081, so the browser treats the UI and API as one origin and will send the cookie.
 
 State-changing requests also require the `XSRF-TOKEN` cookie and `X-XSRF-TOKEN` header. Axios sends that header automatically.
 

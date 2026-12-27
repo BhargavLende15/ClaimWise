@@ -16,7 +16,7 @@ import org.springframework.stereotype.Component;
 import org.springframework.transaction.annotation.Transactional;
 
 @Component
-@Profile({"dev", "test", "pg-it"})
+@Profile("!prod")
 public class DemoDataSeeder implements ApplicationRunner {
 
     public static final String PASSWORD = "ClaimWise#2026";
