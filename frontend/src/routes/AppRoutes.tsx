@@ -1,5 +1,6 @@
 import { Navigate, Route, Routes } from 'react-router-dom'
 import { AppLayout } from '@/layouts/AppLayout'
+import { AnalyticsPage } from '@/pages/AnalyticsPage'
 import { AuditLogsPage } from '@/pages/AuditLogsPage'
 import { ClaimDetailsPage } from '@/pages/ClaimDetailsPage'
 import { ClaimsPage } from '@/pages/ClaimsPage'
@@ -28,6 +29,14 @@ export function AppRoutes() {
         <Route path="claims/new" element={<RequireRole role="CUSTOMER"><NewClaimPage /></RequireRole>} />
         <Route path="claims/:id" element={<ClaimDetailsPage />} />
         <Route path="notifications" element={<NotificationsPage />} />
+        <Route
+          path="analytics"
+          element={
+            <RequireAnyRole roles={['CLAIM_OFFICER', 'INVESTIGATOR', 'ADMIN']}>
+              <AnalyticsPage />
+            </RequireAnyRole>
+          }
+        />
         <Route
           path="fraud"
           element={

@@ -1,6 +1,7 @@
 import { NavLink } from 'react-router-dom'
 import {
   Activity,
+  BarChart3,
   Bell,
   ClipboardCheck,
   FilePlus2,
@@ -24,6 +25,7 @@ const icons = {
   'Claims Queue': FileText,
   Claims: FileText,
   Cases: FolderSearch,
+  Analytics: BarChart3,
   'Fraud Risk': ShieldAlert,
   Workload: Activity,
   'Audit Logs': ClipboardCheck,

@@ -1,8 +1,14 @@
 import { useQuery } from '@tanstack/react-query'
-import { AlertCircle, CheckCircle2, ClipboardList, FilePlus2, Shield, UserCheck } from 'lucide-react'
+import { AlertCircle, BarChart3, CheckCircle2, ClipboardList, FilePlus2, Shield, UserCheck } from 'lucide-react'
 import { Link } from 'react-router-dom'
+import { fetchAnalyticsOverview, fetchCustomerAnalytics } from '@/api/analytics'
 import { fetchClaims, fetchClaimStats } from '@/api/claims'
 import { fetchPolicies } from '@/api/policies'
+import {
+  FraudRiskDonutChart,
+  PolicyTypeChart,
+  StatusDistributionChart,
+} from '@/components/analytics/AnalyticsCharts'
 import { ClaimTable } from '@/components/claims/ClaimTable'
 import { Alert } from '@/components/common/Alert'
 import { EmptyState } from '@/components/common/EmptyState'
@@ -19,11 +25,24 @@ export function DashboardPage() {
   const isCustomer = user?.role === 'CUSTOMER'
   const isOfficer = user?.role === 'CLAIM_OFFICER'
   const isInvestigator = user?.role === 'INVESTIGATOR'
+  const isStaff = !isCustomer && Boolean(user)
 
   const stats = useQuery({
     queryKey: ['claim-stats', user?.id],
     queryFn: fetchClaimStats,
     enabled: Boolean(user),
+  })
+
+  const staffAnalytics = useQuery({
+    queryKey: ['analytics-overview'],
+    queryFn: fetchAnalyticsOverview,
+    enabled: isStaff,
+  })
+
+  const customerAnalytics = useQuery({
+    queryKey: ['analytics-customer', user?.id],
+    queryFn: fetchCustomerAnalytics,
+    enabled: Boolean(user) && isCustomer,
   })
 
   const recentClaims = useQuery({
@@ -53,7 +72,7 @@ export function DashboardPage() {
         <div>
           <h1 className="text-2xl font-semibold text-slate-900">Welcome, {user.firstName}</h1>
           <p className="mt-1 text-sm text-slate-600">
-            {roleLabel(user.role)} dashboard — live claims and policy overview.
+            {roleLabel(user.role)} dashboard — live claims, policy, and analytics overview.
           </p>
         </div>
         <div className="flex flex-wrap gap-2">
@@ -65,9 +84,17 @@ export function DashboardPage() {
               </Link>
             </Button>
           ) : (
-            <Button asChild variant="outline">
-              <Link to="/app/claims">{isInvestigator ? 'Open cases' : 'Open claims queue'}</Link>
-            </Button>
+            <>
+              <Button asChild variant="outline">
+                <Link to="/app/analytics">
+                  <BarChart3 className="h-4 w-4" aria-hidden="true" />
+                  Full analytics
+                </Link>
+              </Button>
+              <Button asChild>
+                <Link to="/app/claims">{isInvestigator ? 'Open cases' : 'Open claims queue'}</Link>
+              </Button>
+            </>
           )}
         </div>
       </div>
@@ -132,8 +159,9 @@ export function DashboardPage() {
                 tone="purple"
               />
               <StatCard
-                label="Resolved claims"
-                value={stats.data.resolvedClaims}
+                label="Potential payout"
+                value={staffAnalytics.data ? formatCurrency(staffAnalytics.data.totalPotentialPayout) : '—'}
+                hint="Active & resolved est."
                 icon={<CheckCircle2 className="h-5 w-5" aria-hidden="true" />}
                 tone="emerald"
               />
@@ -181,8 +209,8 @@ export function DashboardPage() {
                 tone="amber"
               />
               <StatCard
-                label="Under investigation"
-                value={stats.data.actionRequiredClaims}
+                label="Potential payout"
+                value={staffAnalytics.data ? formatCurrency(staffAnalytics.data.totalPotentialPayout) : '—'}
                 icon={<UserCheck className="h-5 w-5" aria-hidden="true" />}
                 tone="purple"
               />
@@ -197,13 +225,27 @@ export function DashboardPage() {
         </div>
       ) : null}
 
+      {isStaff && staffAnalytics.data ? (
+        <div className="grid gap-6 lg:grid-cols-2">
+          <StatusDistributionChart data={staffAnalytics.data.statusDistribution} />
+          <FraudRiskDonutChart data={staffAnalytics.data.fraudRiskDistribution} />
+        </div>
+      ) : null}
+
+      {isCustomer && customerAnalytics.data && customerAnalytics.data.totalClaims > 0 ? (
+        <div className="grid gap-6 lg:grid-cols-2">
+          <StatusDistributionChart data={customerAnalytics.data.statusDistribution} />
+          <PolicyTypeChart data={customerAnalytics.data.policyTypeDistribution} />
+        </div>
+      ) : null}
+
       <Card>
         <CardHeader className="flex-row items-center justify-between gap-3">
           <div>
             <CardTitle className="text-lg">
               {isCustomer ? 'Recent claims' : isOfficer ? 'My assigned claims' : isInvestigator ? 'Recent cases' : 'Recent claims'}
             </CardTitle>
-            <CardDescription>Click a claim number to open its details and timeline.</CardDescription>
+            <CardDescription>Click a claim number to open its full review workspace.</CardDescription>
           </div>
           <Link to="/app/claims" className="text-sm font-medium text-blue-700 hover:underline">
             View all →
