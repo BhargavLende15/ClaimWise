@@ -11,6 +11,7 @@ import { ClaimForm } from '@/components/claims/ClaimForm'
 import { ClaimNotesCard } from '@/components/claims/ClaimNotesCard'
 import { ClaimStatusTimeline } from '@/components/claims/ClaimStatusTimeline'
 import { ClaimTransitionCard } from '@/components/claims/ClaimTransitionCard'
+import { InvestigationActionCard } from '@/components/claims/InvestigationActionCard'
 import { Alert } from '@/components/common/Alert'
 import { ClaimStatusBadge, PolicyStatusBadge, PolicyTypeBadge } from '@/components/common/StatusBadge'
 import { AiInvestigationPanel } from '@/components/ai/AiInvestigationPanel'
@@ -133,6 +134,9 @@ export function ClaimDetailsPage() {
 
       {banner ? <Alert tone="success">{banner}</Alert> : null}
       {actionError ? <Alert>{actionError}</Alert> : null}
+
+      {canManage ? <ApprovalWorkspaceBar claim={data} /> : null}
+      {user.role === 'INVESTIGATOR' ? <InvestigationActionCard claim={data} /> : null}
 
       <div className="grid gap-6 xl:grid-cols-12">
         {/* Left panel: Customer, Policy & Claim summary */}
@@ -352,9 +356,8 @@ export function ClaimDetailsPage() {
         </div>
       </div>
 
-      {/* Bottom section: Approval controls, officer notes, and immutable audit log */}
+      {/* Bottom section: Officer notes and immutable audit log */}
       <div className="space-y-4">
-        {canManage ? <ApprovalWorkspaceBar claim={data} /> : null}
         <div className={isStaff ? 'grid gap-4 lg:grid-cols-2' : ''}>
           <ClaimNotesCard claimId={data.id} canAdd={isStaff} />
           {isStaff ? <ClaimAuditCard claimId={data.id} /> : null}

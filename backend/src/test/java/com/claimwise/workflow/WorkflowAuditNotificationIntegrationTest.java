@@ -62,12 +62,24 @@ class WorkflowAuditNotificationIntegrationTest {
         mockMvc.perform(get("/api/v1/claims/workload").cookie(customerSession))
                 .andExpect(status().isForbidden());
 
-        // Investigator cannot approve or reject
+        // Investigator cannot approve, reject, or settle
+        mockMvc.perform(post("/api/v1/claims/" + claimId + "/approve")
+                        .with(csrf())
+                        .cookie(investigatorSession)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(objectMapper.writeValueAsString(new DecisionBody("nope", null))))
+                .andExpect(status().isForbidden());
         mockMvc.perform(post("/api/v1/claims/" + claimId + "/reject")
                         .with(csrf())
                         .cookie(investigatorSession)
                         .contentType(MediaType.APPLICATION_JSON)
                         .content(objectMapper.writeValueAsString(new DecisionBody("nope", null))))
+                .andExpect(status().isForbidden());
+        mockMvc.perform(post("/api/v1/claims/" + claimId + "/settle")
+                        .with(csrf())
+                        .cookie(investigatorSession)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"note\":\"nope\"}"))
                 .andExpect(status().isForbidden());
 
         // Internal note hidden from customer; public note visible + notifies customer
@@ -197,6 +209,69 @@ class WorkflowAuditNotificationIntegrationTest {
                 .andExpect(jsonPath("$.officers[0].name", containsString("Officer")));
     }
 
+    @Test
+    void investigatorCanCompleteInvestigationWithRecommendation() throws Exception {
+        Cookie officerSession = login(DemoDataSeeder.OFFICER_EMAIL);
+        Cookie investigatorSession = login(DemoDataSeeder.INVESTIGATOR_EMAIL);
+        Cookie customerSession = login(DemoDataSeeder.CUSTOMER_EMAIL);
+
+        String claimId = findClaimIdByStatus(investigatorSession, "INVESTIGATION_REQUIRED");
+
+        // Customer cannot complete investigation
+        mockMvc.perform(post("/api/v1/claims/" + claimId + "/complete-investigation")
+                        .with(csrf())
+                        .cookie(customerSession)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(objectMapper.writeValueAsString(new CompleteInvestigationBody("looks good", "APPROVE"))))
+                .andExpect(status().isForbidden());
+
+        // Blank findings rejected
+        mockMvc.perform(post("/api/v1/claims/" + claimId + "/complete-investigation")
+                        .with(csrf())
+                        .cookie(investigatorSession)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(objectMapper.writeValueAsString(new CompleteInvestigationBody("   ", "APPROVE"))))
+                .andExpect(status().isBadRequest());
+
+        // Invalid recommendation rejected
+        mockMvc.perform(post("/api/v1/claims/" + claimId + "/complete-investigation")
+                        .with(csrf())
+                        .cookie(investigatorSession)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(objectMapper.writeValueAsString(new CompleteInvestigationBody("Verified", "SETTLE"))))
+                .andExpect(status().isBadRequest());
+
+        // Investigator returns claim to UNDER_REVIEW with recommendation
+        mockMvc.perform(post("/api/v1/claims/" + claimId + "/complete-investigation")
+                        .with(csrf())
+                        .cookie(investigatorSession)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(objectMapper.writeValueAsString(
+                                new CompleteInvestigationBody("Plumber report confirms sudden burst.", "APPROVE"))))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.status").value("UNDER_REVIEW"));
+
+        // Repeating on UNDER_REVIEW is rejected with 409 Conflict
+        mockMvc.perform(post("/api/v1/claims/" + claimId + "/complete-investigation")
+                        .with(csrf())
+                        .cookie(investigatorSession)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(objectMapper.writeValueAsString(
+                                new CompleteInvestigationBody("Duplicate submit", "APPROVE"))))
+                .andExpect(status().isConflict());
+
+        // Audit event recorded with actor = investigator
+        mockMvc.perform(get("/api/v1/claims/" + claimId + "/audit-events").cookie(officerSession))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$[*].action", hasItem("INVESTIGATION_COMPLETED")))
+                .andExpect(jsonPath("$[0].actor.email").value(DemoDataSeeder.INVESTIGATOR_EMAIL));
+
+        // Officer notified of completed investigation
+        mockMvc.perform(get("/api/v1/notifications").cookie(officerSession))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.content[*].title", hasItem(containsString("Investigation completed"))));
+    }
+
     private String findClaimIdByStatus(Cookie session, String status) throws Exception {
         MvcResult res = mockMvc.perform(get("/api/v1/claims")
                         .param("status", status)
@@ -224,6 +299,9 @@ class WorkflowAuditNotificationIntegrationTest {
     }
 
     private record EscalateBody(String reason, UUID investigatorId) {
+    }
+
+    private record CompleteInvestigationBody(String findings, String recommendation) {
     }
 
     private record NoteBody(String content, boolean internalOnly) {

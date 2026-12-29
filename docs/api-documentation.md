@@ -32,6 +32,7 @@ All API endpoints are prefixed with `/api/v1`. State-changing requests (`POST`, 
 - `POST /claims/{id}/assign-investigator` — `CLAIM_OFFICER`, `ADMIN`. Assign investigator.
 - `POST /claims/{id}/request-info` — `CLAIM_OFFICER`, `ADMIN` (mandatory `reason`).
 - `POST /claims/{id}/escalate-investigation` — `CLAIM_OFFICER`, `ADMIN` (mandatory `reason`, optional `investigatorId`).
+- `POST /claims/{id}/complete-investigation` — `INVESTIGATOR`, `CLAIM_OFFICER`, `ADMIN` (mandatory `findings`, optional `recommendation`: `APPROVE` | `REJECT` | `REQUEST_INFO`). Returns `INVESTIGATION_REQUIRED` claim to `UNDER_REVIEW`.
 - `POST /claims/{id}/approve` — `CLAIM_OFFICER`, `ADMIN` (mandatory `reason`, optional `approvedAmount`).
 - `POST /claims/{id}/reject` — `CLAIM_OFFICER`, `ADMIN` (mandatory `reason`).
 - `POST /claims/{id}/settle` — `CLAIM_OFFICER`, `ADMIN`.

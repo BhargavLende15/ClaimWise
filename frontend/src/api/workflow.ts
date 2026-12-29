@@ -16,6 +16,20 @@ export async function escalateClaimInvestigation(claimId: string, reason: string
   return data
 }
 
+export type InvestigationRecommendation = 'APPROVE' | 'REJECT' | 'REQUEST_INFO'
+
+export async function completeInvestigation(
+  claimId: string,
+  findings: string,
+  recommendation?: InvestigationRecommendation | '',
+) {
+  const { data } = await api.post<ClaimDetail>(`/api/v1/claims/${claimId}/complete-investigation`, {
+    findings,
+    recommendation: recommendation || undefined,
+  })
+  return data
+}
+
 export async function approveClaim(claimId: string, reason: string, approvedAmount?: number) {
   const { data } = await api.post<ClaimDetail>(`/api/v1/claims/${claimId}/approve`, {
     reason,

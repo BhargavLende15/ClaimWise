@@ -61,6 +61,17 @@ public class ClaimWorkflowController {
         return workflowService.escalateInvestigation(id, request, principal);
     }
 
+    @PostMapping("/{id}/complete-investigation")
+    @PreAuthorize("hasAnyRole('INVESTIGATOR', 'CLAIM_OFFICER', 'ADMIN')")
+    @Operation(summary = "Complete investigation and return the claim to UNDER_REVIEW with findings and optional recommendation")
+    public ClaimDetailResponse completeInvestigation(
+            @PathVariable UUID id,
+            @Valid @RequestBody CompleteInvestigationBody request,
+            @AuthenticationPrincipal UserPrincipal principal
+    ) {
+        return workflowService.completeInvestigation(id, request.recommendation(), request.findings(), principal);
+    }
+
     @PostMapping("/{id}/approve")
     @PreAuthorize("hasAnyRole('CLAIM_OFFICER', 'ADMIN')")
     @Operation(summary = "Approve a claim with mandatory remarks")
@@ -118,6 +129,18 @@ public class ClaimWorkflowController {
     public record SettleBody(
             @Size(max = 1000, message = "Note must be at most 1000 characters.")
             String note
+    ) {
+    }
+
+    public record CompleteInvestigationBody(
+            @jakarta.validation.constraints.NotBlank(message = "Investigation findings are required.")
+            @Size(max = 1000, message = "Findings must be at most 1000 characters.")
+            String findings,
+            @jakarta.validation.constraints.Pattern(
+                    regexp = "^(APPROVE|REJECT|REQUEST_INFO)?$",
+                    message = "Recommendation must be APPROVE, REJECT, or REQUEST_INFO."
+            )
+            String recommendation
     ) {
     }
 }

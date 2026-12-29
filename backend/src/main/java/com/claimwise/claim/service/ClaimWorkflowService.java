@@ -142,6 +142,49 @@ public class ClaimWorkflowService {
     }
 
     @Transactional
+    public ClaimDetailResponse completeInvestigation(
+            UUID claimId,
+            String recommendation,
+            String findings,
+            UserPrincipal principal
+    ) {
+        String reason = requireReason(findings);
+        Claim claim = claimService.requireReadableClaim(claimId, principal);
+        if (claim.getStatus() != ClaimStatus.INVESTIGATION_REQUIRED) {
+            throw new ApiException(HttpStatus.CONFLICT,
+                    "Only claims currently in INVESTIGATION_REQUIRED status can be returned to review.");
+        }
+        User actor = findActor(principal.getId());
+        String normalizedRec = normalizeRecommendation(recommendation);
+        ClaimStatus from = transitionChecked(claim, ClaimStatus.UNDER_REVIEW);
+        Claim saved = claimRepository.save(claim);
+
+        String note = normalizedRec != null
+                ? "Investigation complete (Recommend " + formatRecommendation(normalizedRec) + "): " + reason
+                : "Investigation complete: " + reason;
+        historyRepository.save(new ClaimStatusHistory(saved, from, ClaimStatus.UNDER_REVIEW, actor, note));
+
+        Map<String, Object> metadata = new LinkedHashMap<>();
+        metadata.put("fromStatus", from.name());
+        metadata.put("toStatus", ClaimStatus.UNDER_REVIEW.name());
+        if (normalizedRec != null) {
+            metadata.put("recommendation", normalizedRec);
+        }
+        auditService.record("CLAIM", saved.getId(), saved.getId(), "INVESTIGATION_COMPLETED", actor, note, metadata);
+
+        if (saved.getAssignedOfficer() != null && !saved.getAssignedOfficer().getId().equals(actor.getId())) {
+            notificationService.notifyUser(
+                    saved.getAssignedOfficer(),
+                    saved.getId(),
+                    NotificationType.STATUS_CHANGED,
+                    "Investigation completed: " + saved.getClaimNumber(),
+                    note
+            );
+        }
+        return ClaimDetailResponse.from(saved);
+    }
+
+    @Transactional
     public ClaimDetailResponse approve(UUID claimId, DecisionRequest request, UserPrincipal principal) {
         String reason = requireReason(request.reason());
         Claim claim = claimService.requireReadableClaim(claimId, principal);
@@ -305,6 +348,27 @@ public class ClaimWorkflowService {
             throw new ApiException(HttpStatus.BAD_REQUEST, "A reason or remark is required for this decision.");
         }
         return raw.trim();
+    }
+
+    private String normalizeRecommendation(String raw) {
+        if (!StringUtils.hasText(raw)) {
+            return null;
+        }
+        String upper = raw.trim().toUpperCase(java.util.Locale.ROOT);
+        if (!Set.of("APPROVE", "REJECT", "REQUEST_INFO").contains(upper)) {
+            throw new ApiException(HttpStatus.BAD_REQUEST,
+                    "Recommendation must be one of APPROVE, REJECT, or REQUEST_INFO.");
+        }
+        return upper;
+    }
+
+    private String formatRecommendation(String recommendation) {
+        return switch (recommendation) {
+            case "APPROVE" -> "approve";
+            case "REJECT" -> "reject";
+            case "REQUEST_INFO" -> "additional info";
+            default -> recommendation.toLowerCase(java.util.Locale.ROOT);
+        };
     }
 
     private User findActor(UUID id) {

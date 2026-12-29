@@ -1,6 +1,6 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { CheckCircle2, HelpCircle, ShieldAlert, Wallet, XCircle } from 'lucide-react'
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { readApiError } from '@/api/errors'
 import { fetchInvestigators } from '@/api/staff'
 import {
@@ -18,8 +18,31 @@ import { Label } from '@/components/ui/label'
 import { Select } from '@/components/ui/select'
 import { Textarea } from '@/components/ui/textarea'
 import type { ClaimDetail } from '@/types/claim'
+import { claimStatusLabel } from '@/utils/format'
 
 type DialogAction = 'request-info' | 'escalate' | 'approve' | 'reject' | 'settle' | null
+
+function statusGuidance(status: ClaimDetail['status']): string {
+  switch (status) {
+    case 'DRAFT':
+      return 'This claim is still a draft. Approval and settlement controls activate once submitted and moved to Under Review.'
+    case 'SUBMITTED':
+      return 'Move the claim through Document Processing → Under Review using "Update status" before requesting info, escalating, approving, or rejecting.'
+    case 'DOCUMENT_PROCESSING':
+      return 'Move the claim to Under Review using "Update status" before requesting info, escalating, approving, or rejecting.'
+    case 'ADDITIONAL_INFORMATION_REQUIRED':
+      return 'Waiting for policyholder response, or move the claim back to Under Review using "Update status" to record a decision.'
+    case 'UNDER_REVIEW':
+      return 'Ready for decision. Approve or reject the claim below. Mark settled becomes available once the claim is approved.'
+    case 'INVESTIGATION_REQUIRED':
+      return 'Investigation is active. You can record a decision here or wait for the investigator to return findings to Under Review.'
+    case 'APPROVED':
+      return 'Claim approved. Click "Mark settled" to record payout completion and close the claim.'
+    case 'REJECTED':
+    case 'SETTLED':
+      return `This claim is in a terminal state (${claimStatusLabel(status)}). No further decisions are permitted.`
+  }
+}
 
 export function ApprovalWorkspaceBar({ claim }: { claim: ClaimDetail }) {
   const queryClient = useQueryClient()
@@ -28,6 +51,10 @@ export function ApprovalWorkspaceBar({ claim }: { claim: ClaimDetail }) {
   const [approvedAmount, setApprovedAmount] = useState(String(claim.claimedAmount))
   const [investigatorId, setInvestigatorId] = useState(claim.assignedInvestigator?.id ?? '')
   const [feedback, setFeedback] = useState<{ tone: 'success' | 'error'; message: string } | null>(null)
+
+  useEffect(() => {
+    setActiveDialog(null)
+  }, [claim.status])
 
   const investigators = useQuery({
     queryKey: ['staff', 'investigators'],
@@ -64,7 +91,7 @@ export function ApprovalWorkspaceBar({ claim }: { claim: ClaimDetail }) {
       }
     },
     onSuccess: (updated) => {
-      setFeedback({ tone: 'success', message: `Decision recorded. Claim is now ${updated.status}.` })
+      setFeedback({ tone: 'success', message: `Decision recorded. Claim is now ${claimStatusLabel(updated.status)}.` })
       setActiveDialog(null)
       setReason('')
       invalidateAll()
@@ -78,10 +105,6 @@ export function ApprovalWorkspaceBar({ claim }: { claim: ClaimDetail }) {
   const canReject = claim.allowedNextStatuses.includes('REJECTED')
   const canSettle = claim.allowedNextStatuses.includes('SETTLED')
 
-  if (!canRequestInfo && !canEscalate && !canApprove && !canReject && !canSettle) {
-    return null
-  }
-
   const requiresReason = activeDialog !== null && activeDialog !== 'settle'
 
   return (
@@ -89,79 +112,79 @@ export function ApprovalWorkspaceBar({ claim }: { claim: ClaimDetail }) {
       <CardHeader className="pb-3">
         <CardTitle className="text-base">Human approval & decision controls</CardTitle>
         <CardDescription>
-          Every decision records an immutable audit event with your account and reason, and notifies the policyholder.
+          {statusGuidance(claim.status)}
         </CardDescription>
       </CardHeader>
       <CardContent className="space-y-4">
         {feedback ? <Alert tone={feedback.tone}>{feedback.message}</Alert> : null}
 
         <div className="flex flex-wrap gap-2.5">
-          {canRequestInfo ? (
-            <Button
-              variant="outline"
-              onClick={() => {
-                setActiveDialog('request-info')
-                setReason('')
-                setFeedback(null)
-              }}
-            >
-              <HelpCircle className="h-4 w-4 text-orange-600" aria-hidden="true" />
-              Request info
-            </Button>
-          ) : null}
-          {canEscalate ? (
-            <Button
-              variant="outline"
-              onClick={() => {
-                setActiveDialog('escalate')
-                setReason('')
-                setFeedback(null)
-              }}
-            >
-              <ShieldAlert className="h-4 w-4 text-purple-600" aria-hidden="true" />
-              Escalate investigation
-            </Button>
-          ) : null}
-          {canApprove ? (
-            <Button
-              className="bg-emerald-700 hover:bg-emerald-800"
-              onClick={() => {
-                setActiveDialog('approve')
-                setReason('')
-                setApprovedAmount(String(claim.claimedAmount))
-                setFeedback(null)
-              }}
-            >
-              <CheckCircle2 className="h-4 w-4" aria-hidden="true" />
-              Approve claim
-            </Button>
-          ) : null}
-          {canReject ? (
-            <Button
-              className="bg-red-700 hover:bg-red-800"
-              onClick={() => {
-                setActiveDialog('reject')
-                setReason('')
-                setFeedback(null)
-              }}
-            >
-              <XCircle className="h-4 w-4" aria-hidden="true" />
-              Reject claim
-            </Button>
-          ) : null}
-          {canSettle ? (
-            <Button
-              className="bg-teal-700 hover:bg-teal-800"
-              onClick={() => {
-                setActiveDialog('settle')
-                setReason('')
-                setFeedback(null)
-              }}
-            >
-              <Wallet className="h-4 w-4" aria-hidden="true" />
-              Mark settled
-            </Button>
-          ) : null}
+          <Button
+            variant="outline"
+            disabled={!canRequestInfo}
+            title={canRequestInfo ? undefined : 'Available when claim is Under Review'}
+            onClick={() => {
+              setActiveDialog('request-info')
+              setReason('')
+              setFeedback(null)
+            }}
+          >
+            <HelpCircle className="h-4 w-4 text-orange-600" aria-hidden="true" />
+            Request info
+          </Button>
+          <Button
+            variant="outline"
+            disabled={!canEscalate}
+            title={canEscalate ? undefined : 'Available when claim is Under Review'}
+            onClick={() => {
+              setActiveDialog('escalate')
+              setReason('')
+              setFeedback(null)
+            }}
+          >
+            <ShieldAlert className="h-4 w-4 text-purple-600" aria-hidden="true" />
+            Escalate investigation
+          </Button>
+          <Button
+            className="bg-emerald-700 hover:bg-emerald-800"
+            disabled={!canApprove}
+            title={canApprove ? undefined : 'Available when claim is Under Review or Investigation Required'}
+            onClick={() => {
+              setActiveDialog('approve')
+              setReason('')
+              setApprovedAmount(String(claim.claimedAmount))
+              setFeedback(null)
+            }}
+          >
+            <CheckCircle2 className="h-4 w-4" aria-hidden="true" />
+            Approve claim
+          </Button>
+          <Button
+            className="bg-red-700 hover:bg-red-800"
+            disabled={!canReject}
+            title={canReject ? undefined : 'Available when claim is Under Review or Investigation Required'}
+            onClick={() => {
+              setActiveDialog('reject')
+              setReason('')
+              setFeedback(null)
+            }}
+          >
+            <XCircle className="h-4 w-4" aria-hidden="true" />
+            Reject claim
+          </Button>
+          <Button
+            className="bg-teal-700 hover:bg-teal-800"
+            disabled={!canSettle}
+            title={canSettle ? undefined : 'Available once claim is Approved'}
+            onClick={() => {
+              setActiveDialog('settle')
+              setReason('')
+              setFeedback(null)
+            }}
+          >
+            <Wallet className="h-4 w-4" aria-hidden="true" />
+            Mark settled
+          </Button>
         </div>
 
         {activeDialog ? (
